@@ -21,7 +21,11 @@ function authErrorMessage(error: unknown, mode: AuthMode) {
 }
 
 function safeNextPath(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/dashboard'
+  if (!value?.startsWith('/')) return '/dashboard'
+  const candidate = new URL(value, 'https://findly.invalid')
+  return candidate.origin === 'https://findly.invalid'
+    ? `${candidate.pathname}${candidate.search}${candidate.hash}`
+    : '/dashboard'
 }
 
 export function AuthPanel({ mode }: { mode: AuthMode }) {
@@ -35,7 +39,6 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
   const router = useRouter()
   const search = useSearchParams()
   const nextPath = safeNextPath(search.get('next'))
-  const supabase = createClient()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -51,6 +54,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
     }
 
     setBusy(true)
+    const supabase = createClient()
     try {
       if (mode === 'signup') {
         const { error: authError } = await supabase.auth.signUp({
@@ -90,6 +94,7 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
   async function signInWithGoogle() {
     setError('')
     setBusy(true)
+    const supabase = createClient()
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
