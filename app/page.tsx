@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowDown, ArrowRight, ArrowUpRight, AudioLines, Boxes, Fingerprint, LocateFixed, ScanSearch, ShieldCheck, Sparkles, Zap } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { SiteHeader } from '@/components/site-header'
+import { FindlyAiAssistant } from '@/components/findly-ai-assistant'
 
 type FoundItem = {
   id: string
@@ -67,6 +68,8 @@ export default async function Home() {
       </section>
 
       <section className="signal-strip" aria-label="Platform values"><div className="site-width signal-inner"><div><span className="signal-kicker">Built for the moment</span><strong>When “I lost it” turns into “I found it.”</strong></div><div className="signal-points"><span><Zap size={15} /> Smart matching</span><span><ShieldCheck size={15} /> Private by default</span><span><Boxes size={15} /> Community-powered</span></div></div></section>
+
+      <FindlyAiAssistant />
 
       <section id="how-it-works" className="section site-width">
         <div className="section-heading"><div><span className="section-kicker">A clearer path home</span><h2>Less searching.<br /><span>More finding.</span></h2></div><p>Lost-and-found, reimagined around the clues that actually matter — and the people behind them.</p></div>
