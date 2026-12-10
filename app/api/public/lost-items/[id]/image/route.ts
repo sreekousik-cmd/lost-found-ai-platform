@@ -28,7 +28,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .select('id')
     .eq('id', id)
     .eq('published', true)
-    .eq('status', 'open')
     .maybeSingle()
   if (itemError || !item) return new Response(null, { status: 404 })
 
