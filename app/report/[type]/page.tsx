@@ -7,7 +7,7 @@ type ReportPageProps = { params: Promise<{ type: string }> }
 
 export const metadata: Metadata = {
   title: 'Report an item | Findly',
-  description: 'Create a private lost-item report or share a found item with the Findly community.',
+  description: 'Create a public lost-item report or share a found item with the Findly community.',
 }
 
 export default async function ReportPage({ params }: ReportPageProps) {

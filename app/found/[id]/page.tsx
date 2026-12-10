@@ -22,7 +22,7 @@ export default async function FoundItemPage({ params, searchParams }: { params: 
   let existingClaim: { id: string; status: string; decision_note: string | null } | null = null
   if (user) {
     const [{ data: ownItem }, { data: claim }] = await Promise.all([
-      supabase.from('found_items').select('id').eq('id', item.id).eq('user_id', user.id).maybeSingle(),
+      supabase.from('my_found_items').select('id').eq('id', item.id).maybeSingle(),
       supabase.from('ownership_claims').select('id,status,decision_note').eq('found_item_id', item.id).eq('claimant_id', user.id).maybeSingle(),
     ])
     isOwner = Boolean(ownItem)

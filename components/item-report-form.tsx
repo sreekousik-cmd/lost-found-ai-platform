@@ -74,6 +74,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
 
       const item = {
         user_id: user.id,
+        published: true,
         name,
         category: String(fields.get('category') ?? 'Other'),
         description,
@@ -98,7 +99,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
         }
       }
 
-      router.push(isFound ? `/found/${saved.id}?reported=1` : `/dashboard?reported=1`)
+      router.push(isFound ? `/found/${saved.id}?reported=1` : `/lost/${saved.id}?reported=1`)
       router.refresh()
     } catch (reason) {
       if (storagePath) await supabase.storage.from(imageBucket).remove([storagePath])
@@ -110,17 +111,17 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
 
   return (
     <main className="report-shell">
-      <Link className="report-back" href={isFound ? '/found' : '/dashboard'}><ArrowLeft size={15} /> {isFound ? 'Back to found items' : 'Back to my reports'}</Link>
+      <Link className="report-back" href={isFound ? '/found' : '/lost'}><ArrowLeft size={15} /> {isFound ? 'Back to found items' : 'Back to lost items'}</Link>
       <div className="report-layout">
         <aside className="report-aside">
           <span className="section-kicker">{isFound ? 'Give it a way home' : 'Start with what you remember'}</span>
           <h1>{isFound ? 'Found something?' : 'Lost something?'}</h1>
-          <p>{isFound ? 'Share the useful details with your community. Your report will appear in the public found-items feed.' : 'Add a few details so Findly can help you keep track and make a clear report.'}</p>
-          <div className="report-aside-note"><ShieldCheck size={18} /><span><strong>Your privacy matters.</strong>{isFound ? ' Only an approximate area is shown publicly. Your contact details and exact location stay private.' : ' Your lost-item report is visible only to you.'}</span></div>
+          <p>{isFound ? 'Share the useful details with your community. Your report will appear in the public found-items feed.' : 'Share a few details with your community. Your report will appear in the public lost-items feed.'}</p>
+          <div className="report-aside-note"><ShieldCheck size={18} /><span><strong>Your privacy matters.</strong>{isFound ? ' Only an approximate area is shown publicly. Your contact details and exact location stay private.' : ' Your report and approximate area are public. Keep personal and identifying details private.'}</span></div>
           <div className="report-user">Reporting as <strong>{displayName}</strong></div>
         </aside>
         <form className="report-form" onSubmit={submit}>
-          <div className="report-form-heading"><span className="section-kicker">{isFound ? 'Community report' : 'Personal report'}</span><h2>{isFound ? 'Tell us what you found' : 'Tell us what went missing'}</h2><p>Fields marked required help people identify the item.</p></div>
+          <div className="report-form-heading"><span className="section-kicker">Community report</span><h2>{isFound ? 'Tell us what you found' : 'Tell us what went missing'}</h2><p>Fields marked required help people identify the item.</p></div>
           {error && <p className="report-message report-error" role="alert">{error}</p>}
           {message && <p className="report-message report-notice" role="status">{message}</p>}
           <div className="report-fields">
@@ -138,7 +139,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
               <button className="report-upload" type="button" onClick={() => fileInput.current?.click()}>{preview ? <img src={preview} alt="Selected item photo preview" /> : <><UploadCloud size={20} /><strong>Add a photo</strong><span>A clear image can help people recognize it.</span><ImagePlus size={16} /></>}</button>
             </div>
           </div>
-          <div className="report-form-footer"><p><ShieldCheck size={14} /> {isFound ? 'Publicly shared: item details, photo, approximate area, and date.' : 'Only you can see this report.'}</p><button className="button button-primary report-submit" type="submit" disabled={busy}>{busy ? <><LoaderCircle size={16} className="report-spinner" /> Saving report…</> : <>Submit report <ArrowRight size={16} /></>}</button></div>
+          <div className="report-form-footer"><p><ShieldCheck size={14} /> Publicly shared: item details, photo, approximate area, and date.</p><button className="button button-primary report-submit" type="submit" disabled={busy}>{busy ? <><LoaderCircle size={16} className="report-spinner" /> Saving report…</> : <>Submit report <ArrowRight size={16} /></>}</button></div>
         </form>
       </div>
     </main>

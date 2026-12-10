@@ -24,8 +24,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ? user.user_metadata.display_name.trim()
     : user.email?.split('@')[0] ?? 'there'
   const [lostResult, foundResult, submittedResult] = await Promise.all([
-    supabase.from('lost_items').select('id,name,category,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
-    supabase.from('found_items').select('id,name,category,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
+    supabase.from('my_lost_items').select('id,name,category,status,created_at').order('created_at', { ascending: false }).limit(50),
+    supabase.from('my_found_items').select('id,name,category,status,created_at').order('created_at', { ascending: false }).limit(50),
     supabase.from('ownership_claims').select('id,found_item_id,status,decision_note,created_at').eq('claimant_id', user.id).order('created_at', { ascending: false }).limit(20),
   ])
 
@@ -41,7 +41,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ])
 
   const reports = [
-    ...((lostResult.data ?? []) as Report[]).map(item => ({ ...item, kind: 'Lost' as const, href: '/report/lost' })),
+    ...((lostResult.data ?? []) as Report[]).map(item => ({ ...item, kind: 'Lost' as const, href: `/lost/${item.id}` })),
     ...foundItems.map(item => ({ ...item, kind: 'Found' as const, href: `/found/${item.id}` })),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   const totalReports = (lostResult.data?.length ?? 0) + foundItems.length
