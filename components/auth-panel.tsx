@@ -91,22 +91,6 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
     }
   }
 
-  async function signInWithGoogle() {
-    setError('')
-    setBusy(true)
-    const supabase = createClient()
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${window.location.origin}/auth/callback`,
-      },
-    })
-    if (authError) {
-      setError(authErrorMessage(authError, 'login'))
-      setBusy(false)
-    }
-  }
-
   const isLogin = mode === 'login'
   const isSignup = mode === 'signup'
   const isForgot = mode === 'forgot'
@@ -125,8 +109,6 @@ export function AuthPanel({ mode }: { mode: AuthMode }) {
       <section className="auth-card" aria-labelledby="auth-title">
         <Link className="brand auth-brand" href="/"><span className="brand-icon"><ScanSearch size={17} /></span><span>findly<span className="brand-dot">.</span></span></Link>
         <div className="auth-intro"><span className="section-kicker">A safer way to reunite</span><h1 id="auth-title">{title}</h1><p>{description}</p></div>
-        {!isForgot && !isSignup && mode !== 'reset' && <button className="auth-google" type="button" onClick={signInWithGoogle} disabled={busy}><span className="google-mark" aria-hidden="true">G</span> Continue with Google</button>}
-        {!isForgot && !isSignup && mode !== 'reset' && <div className="auth-divider"><span>or use email</span></div>}
         <form className="auth-form" onSubmit={submit}>
           {isSignup && <label>Full name<input autoComplete="name" value={name} onChange={event => setName(event.target.value)} required maxLength={80} placeholder="Your name" /></label>}
           {(isLogin || isSignup || isForgot) && <label>Email address<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required maxLength={254} placeholder="you@example.com" /></label>}
