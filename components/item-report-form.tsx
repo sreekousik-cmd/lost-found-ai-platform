@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, ShieldCheck, UploadCloud } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { LocationCapture, type LocationSelection } from '@/components/location-capture'
 
 const categories = ['Electronics', 'Bags & luggage', 'Clothing', 'Jewelry', 'Keys', 'Documents', 'Pets', 'Sports & outdoors', 'Other']
 const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
@@ -20,6 +21,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
   const [error, setError] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
+  const [location, setLocation] = useState<LocationSelection | null>(null)
   const isFound = kind === 'found'
   const today = new Date().toISOString().slice(0, 10)
 
@@ -49,8 +51,17 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
     const description = String(fields.get('description') ?? '').trim()
     const area = String(fields.get('area') ?? '').trim()
     const foundAt = String(fields.get('date') ?? '')
+    const latitudeRaw = String(fields.get('latitude') ?? '')
+    const longitudeRaw = String(fields.get('longitude') ?? '')
+    const hasCoordinates = latitudeRaw !== '' || longitudeRaw !== ''
+    const latitude = latitudeRaw === '' ? Number.NaN : Number(latitudeRaw)
+    const longitude = longitudeRaw === '' ? Number.NaN : Number(longitudeRaw)
     if (name.length < 2 || name.length > 120 || description.length < 10 || description.length > 2000 || !area || !foundAt) {
       setError('Check the required details and try again.')
+      return
+    }
+    if (hasCoordinates && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+      setError('The selected location is incomplete. Choose a pin again or remove it before submitting.')
       return
     }
 
@@ -58,6 +69,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
     const supabase = createClient()
     let storagePath: string | null = null
     const imageBucket = isFound ? 'item-images' : 'private-item-images'
+    let locationSaveFailed = false
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser()
       if (authError || !user) {
@@ -88,6 +100,22 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
       const { data: saved, error: saveError } = await supabase.from(table).insert(item).select('id').single()
       if (saveError || !saved) throw new Error('The report could not be saved. Please review the details and try again.')
 
+      if (hasCoordinates) {
+        const accuracyRaw = String(fields.get('accuracy_m') ?? '')
+        const parsedAccuracy = accuracyRaw === '' ? null : Number(accuracyRaw)
+        const address = String(fields.get('location_address') ?? '').trim().slice(0, 300)
+        const { error: locationError } = await supabase.from('report_locations').insert({
+          lost_item_id: isFound ? null : saved.id,
+          found_item_id: isFound ? saved.id : null,
+          owner_id: user.id,
+          latitude,
+          longitude,
+          accuracy_m: parsedAccuracy !== null && Number.isFinite(parsedAccuracy) ? parsedAccuracy : null,
+          address: address || null,
+        })
+        if (locationError) locationSaveFailed = true
+      }
+
       if (file && storagePath) {
         const publicUrl = isFound ? supabase.storage.from(imageBucket).getPublicUrl(storagePath).data.publicUrl : null
         const imageRow = { user_id: user.id, [isFound ? 'found_item_id' : 'lost_item_id']: saved.id, storage_path: storagePath, public_url: publicUrl, alt_text: name }
@@ -99,7 +127,8 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
         }
       }
 
-      router.push(isFound ? `/found/${saved.id}?reported=1` : `/lost/${saved.id}?reported=1`)
+      const locationStatus = locationSaveFailed ? '&location=unavailable' : ''
+      router.push(isFound ? `/found/${saved.id}?reported=1${locationStatus}` : `/lost/${saved.id}?reported=1${locationStatus}`)
       router.refresh()
     } catch (reason) {
       if (storagePath) await supabase.storage.from(imageBucket).remove([storagePath])
@@ -129,6 +158,7 @@ export function ItemReportForm({ kind, displayName }: { kind: ReportKind; displa
             <label className="report-field">Category <span>Required</span><select name="category" required defaultValue=""><option value="" disabled>Select a category</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
             <label className="report-field">{isFound ? 'Found date' : 'Date last seen'} <span>Required</span><input name="date" type="date" max={today} defaultValue={today} required /></label>
             <label className="report-field report-field-wide">{isFound ? 'Approximate found area' : 'Approximate last-seen area'} <span>Required · avoid street addresses</span><input name="area" required maxLength={160} placeholder="e.g. North Park, near the library" /></label>
+            <div className="report-field-wide"><LocationCapture value={location} onChange={setLocation} /></div>
             <label className="report-field">Color<input name="color" maxLength={80} placeholder="e.g. Navy blue" /></label>
             <label className="report-field">Brand<input name="brand" maxLength={100} placeholder="If known" /></label>
             <label className="report-field report-field-wide">Description <span>Required</span><textarea name="description" required minLength={10} maxLength={2000} rows={4} placeholder="Describe the item and any details that help identify it." /></label>
